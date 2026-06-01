@@ -1,0 +1,38 @@
+name: Deploy
+
+# Production deploys to Vercel on every push to main.
+#
+# Two supported setups (pick one):
+#   A. Vercel Git integration (recommended): import the repo in the Vercel
+#      dashboard. Vercel then auto-deploys on push and this workflow stays a
+#      dormant no-op (no VERCEL_TOKEN secret).
+#   B. CI-driven deploy: add a `VERCEL_TOKEN` repo secret. This workflow then
+#      builds and deploys to production via the Vercel CLI.
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Deploy to Vercel (production)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN not set — skipping CI deploy."
+            echo "Using Vercel Git integration instead (or add the secret to enable CI deploys)."
+            exit 0
+          fi
+          npm install --global vercel@latest
+          # --yes auto-creates and links the project on first run.
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
